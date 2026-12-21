@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Chris</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #101114;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 22px;
+  border-bottom: 1px solid #303137;
+  font-size: 24px;
+  font-weight: bold;
+}
+main {
+  max-width: 750px;
+  margin: 65px auto;
+  padding: 15px;
+  text-align: center;
+}
+h1 { font-size: 36px; }
+.subtitle { color: #999; }
+#messages {
+  text-align: right;
+  margin: 35px 0;
+}
+.message {
+  background: #25262c;
+  padding: 14px;
+  border-radius: 14px;
+  margin: 12px 0;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+form {
+  display: flex;
+  gap: 8px;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 15px;
+  border: 1px solid #444;
+  background: #222;
+  color: white;
+  font-size: 16px;
+}
+button {
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: white;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+
+<header>My Chris</header>
+
+<main>
+  <h1>أهلاً بك في My Chris</h1>
+  <p class="subtitle">مساعدك الذكي، اسألني أي شيء.</p>
+
+  <div id="messages"></div>
+
+  <form id="chatForm">
+    <input id="msg" placeholder="اكتب رسالتك هنا..." autocomplete="off">
+    <button id="sendBtn">إرسال</button>
+  </form>
+</main>
+
+<script>
+const form = document.getElementById("chatForm");
+const input = document.getElementById("msg");
+const messagesBox = document.getElementById("messages");
+const sendBtn = document.getElementById("sendBtn");
+
+const history = [];
+
+function addMessage(role, content) {
+  const div = document.createElement("div");
+  div.className = "message";
+  div.textContent = (role === "user" ? "أنت: " : "My Chris: ") + content;
+  messagesBox.appendChild(div);
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const question = input.value.trim();
+  if (!question) return;
+
+  input.value = "";
+  addMessage("user", question);
+  history.push({ role: "user", content: question });
+
+  sendBtn.disabled = true;
+  sendBtn.textContent = "...";
+
+  const loading = document.createElement("div");
+  loading.className = "message";
+  loading.textContent = "My Chris يفكر...";
+  messagesBox.appendChild(loading);
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history })
+    });
+
+    const data = await response.json();
+    loading.remove();
+
+    if (!response.ok) throw new Error(data.error || "حدث خطأ");
+
+    addMessage("assistant", data.text);
+    history.push({ role: "assistant", content: data.text });
+
+  } catch (error) {
+    loading.textContent = "تعذر الاتصال: " + error.message;
+  }
+
+  sendBtn.disabled = false;
+  sendBtn.textContent = "إرسال";
+});
+</script>
+
+</body>
+</html>
